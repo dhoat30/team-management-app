@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum ProjectStatus {
+  DRAFT
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETE
+  CANCELLED
+}
+
+enum TeamMemberRole {
+  ADMIN
+  PROJECT_MANAGER
+  TECHNICIAN
+  CREW
+}
+
+model User {
+  id            String       @id @default(cuid())
+  email         String       @unique
+  emailVerified DateTime?
+  name          String?
+  image         String?
+  createdAt     DateTime     @default(now())
+  accounts      Account[]
+  sessions      Session[]
+  memberships   Membership[]
+}
+
+model Organization {
+  id          String       @id @default(cuid())
+  name        String
+  createdAt   DateTime     @default(now())
+  memberships Membership[]
+  projects    Project[]
+  teamMembers TeamMember[]
+}
+
+model Membership {
+  userId         String
+  organizationId String
+  role           MembershipRole @default(MEMBER)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, organizationId])
+}
+
+model Project {
+  id               String        @id @default(cuid())
+  organizationId   String
+  projectManagerId String?
+  title            String
+  address          String?
+  description      String?
+  status           ProjectStatus @default(DRAFT)
+  pipedriveDealId  String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  assignments      Assignment[]
+  tasks            ProjectTask[]
+  organization     Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projectManager   TeamMember?   @relation("ManagedProjects", fields: [projectManagerId], references: [id], onDelete: SetNull)
+}
+
+model ProjectTask {
+  id               String       @id @default(cuid())
+  projectId        String
+  title            String
+  estimatedMinutes Int
+  actualMinutes    Int          @default(0)
+  hourlyRateCents  Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  assignments      Assignment[]
+  project          Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model TeamMember {
+  id              String         @id @default(cuid())
+  organizationId  String
+  name            String
+  email           String?
+  phone           String?
+  role            TeamMemberRole @default(CREW)
+  active          Boolean        @default(true)
+  assignments     Assignment[]
+  managedProjects Project[]      @relation("ManagedProjects")
+  organization    Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model Assignment {
+  id            String       @id @default(cuid())
+  projectId     String
+  projectTaskId String?
+  teamMemberId  String
+  date          DateTime
+  endDate       DateTime?
+  createdAt     DateTime     @default(now())
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectTask   ProjectTask? @relation(fields: [projectTaskId], references: [id], onDelete: SetNull)
+  teamMember    TeamMember   @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
