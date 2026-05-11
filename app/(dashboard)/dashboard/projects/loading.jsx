@@ -1,3 +1,5 @@
+import { DashboardLoading } from "@/components/dashboard-loading";
+
 export default function ProjectsLoading() {
-  return <div className="text-sm text-muted-foreground">Loading projects...</div>;
+  return <DashboardLoading title="Loading projects..." />;
 }

@@ -1,3 +1,5 @@
+import { DashboardLoading } from "@/components/dashboard-loading";
+
 export default function TeamLoading() {
-  return <div className="text-sm text-muted-foreground">Loading team...</div>;
+  return <DashboardLoading title="Loading team..." />;
 }
